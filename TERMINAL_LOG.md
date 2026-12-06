@@ -135,3 +135,132 @@ Session Affinity:  None
 Events:            <none>
 ```
 
+## After fixes
+
+### `kubectl -n haven get pods`
+
+```
+NAME                         READY   STATUS    RESTARTS   AGE
+photo-api-55fcf8c694-nbq57   1/1     Running   0          9m13s
+```
+
+### `kubectl -n haven describe pod -l app=photo-api`
+
+```
+Name:             photo-api-55fcf8c694-nbq57
+Namespace:        haven
+Priority:         0
+Service Account:  photo-api
+Node:             haven-control-plane/172.24.0.2
+Start Time:       Sun, 06 Dec 2026 08:49:36 +0530
+Labels:           app=photo-api
+                  pod-template-hash=55fcf8c694
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.7
+IPs:
+  IP:           10.244.0.7
+Controlled By:  ReplicaSet/photo-api-55fcf8c694
+Containers:
+  photo-api:
+    Container ID:   containerd://2a53fa7e080f8f73c7361fa780cfbaac61d08fc12f3cf1f99bc7e92f109be461
+    Image:          haven/photo-api:dev
+    Image ID:       docker.io/library/import-2026-12-06@sha256:612cacd2c659b9e1e3c91fa39963d92e5593acbe4b8591e958b61b0b1faae192
+    Port:           8080/TCP
+    Host Port:      0/TCP
+    State:          Running
+      Started:      Sun, 06 Dec 2026 08:49:36 +0530
+    Ready:          True
+    Restart Count:  0
+    Liveness:       http-get http://:8080/healthz delay=5s timeout=1s period=5s #success=1 #failure=3
+    Readiness:      http-get http://:8080/ready delay=0s timeout=1s period=5s #success=1 #failure=3
+    Environment:    <none>
+    Mounts:
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-j5542 (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  kube-api-access-j5542:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    ConfigMapOptional:       <nil>
+    DownwardAPI:             true
+QoS Class:                   BestEffort
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age    From               Message
+  ----     ------     ----   ----               -------
+  Normal   Scheduled  9m13s  default-scheduler  Successfully assigned haven/photo-api-55fcf8c694-nbq57 to haven-control-plane
+  Normal   Pulled     9m13s  kubelet            Container image "haven/photo-api:dev" already present on machine and can be accessed by the pod
+  Normal   Created    9m13s  kubelet            Container created
+  Normal   Started    9m13s  kubelet            Container started
+  Warning  Unhealthy  9m13s  kubelet            Readiness probe failed: Get "http://10.244.0.7:8080/ready": dial tcp 10.244.0.7:8080: connect: connection refused
+```
+
+### `kubectl -n haven logs deploy/photo-api --tail=20`
+
+```
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+10.244.0.1 "GET /healthz HTTP/1.1" 200 -
+10.244.0.1 "GET /ready HTTP/1.1" 200 -
+```
+
+### `kubectl -n haven describe svc photo-api`
+
+```
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+Name:              photo-api
+Namespace:         haven
+Labels:            <none>
+Annotations:       <none>
+Selector:          app=photo-api
+Type:              ClusterIP
+IP Family Policy:  SingleStack
+IP Families:       IPv4
+IP:                10.96.146.241
+IPs:               10.96.146.241
+Port:              <unset>  80/TCP
+TargetPort:        8080/TCP
+Endpoints:         10.244.0.7:8080
+Session Affinity:  None
+Events:            <none>
+```
+
+### `kubectl auth can-i get configmap/haven-config -n haven --as=system:serviceaccount:haven:photo-api`
+
+```
+yes
+```
+
+_Port-forward running in the background: `kubectl -n haven port-forward svc/photo-api 18080:80`_
+
+### `curl -sS http://localhost:18080/`
+
+```
+{"service": "photo-api", "config": {"max_upload_mb": "25", "region": "us-east-1"}}```
+
