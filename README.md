@@ -66,4 +66,6 @@ assignment's checks assume these are unchanged. Do B0 by changing `k8s/` only.
 
 ## Recording
 
-Recording link: <!-- paste your link here -->
+Recording link: https://drive.google.com/file/d/1P9RptfbBsq2pI5pvOTNsZTJSgqblE4de/view?usp=sharing
+
+Recording link with Audio Explanation: https://drive.google.com/file/d/1ROaJMSG5JDQbS2N_n6l-Q0gXSwJlGTlF/view?usp=sharing
